@@ -1,0 +1,52 @@
+default:
+  image: golikvn/ubuntu_ci_3dviewer:latest
+
+stages:
+  - style
+  - build
+  - test
+  - doc
+
+style:
+  stage: style
+  script:
+    - cd src && make _style_cpp_ci
+
+build:
+  stage: build
+  needs:
+    - style
+  script:
+    - cd src && make build
+
+gtest:
+  stage: test
+  needs:
+    - build
+  script:
+    - cd src && make test
+
+valgrind:
+  stage: test
+  needs:
+    - build
+  artifacts:
+    paths:
+      - src/report/coverage/*
+    expire_in: 30 days
+  script:
+    - cd src
+    - make test-valgrind
+    - make _start_valgrind_ci
+
+doxygen:
+  stage: doc
+  needs:
+    - gtest
+    - valgrind
+  artifacts:
+    paths:
+      - src/docs/*
+    expire_in: 30 days
+  script:
+    - cd src && make doc
